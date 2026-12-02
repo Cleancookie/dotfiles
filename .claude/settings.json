@@ -97,17 +97,6 @@
   },
   "model": "opus",
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/require-pr-skill.sh"
-          }
-        ]
-      }
-    ],
     "SessionStart": [
       {
         "hooks": [

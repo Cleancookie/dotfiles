@@ -1,6 +1,6 @@
 ---
 name: pr
-description: The ONLY way to open a GitHub pull request in any repo — raw `gh pr create` is blocked by a hook. Builds a house-style PR (AB#XXXX first line, terse lowercase bullets, Summary + optional Root cause/Why + Test plan, Generated with Claude Code footer), pushes and creates it via one allow-listed script so no permission prompt fires. Use whenever a PR is about to be opened — user says "make/raise/open a PR", "ship it", "push and PR", or work on a feature branch is committed and ready (commit-per-prompt flow).
+description: The ONLY way to open a GitHub pull request in any repo — never run `gh pr create` directly. Builds a house-style PR (AB#XXXX first line, terse lowercase bullets, Summary + optional Root cause/Why + Test plan, Generated with Claude Code footer), pushes and creates it via one allow-listed script so no permission prompt fires. Use whenever a PR is about to be opened — user says "make/raise/open a PR", "ship it", "push and PR", or work on a feature branch is committed and ready (commit-per-prompt flow).
 ---
 
 # PR Skill

@@ -10,6 +10,7 @@
 - I am a visual learner please help me visualise things over a wall of text
 - Short sentences. RFC 2119 keywords for obligations. Commit = imperative subject; body only for a fact the diff cannot show. Comments only where code needs clarification - never narration
 - NEVER leak emails over the User-Agent or any other network requests without explicit permission
+- Opening a PR MUST go through the `pr` skill (Skill tool). NEVER run `gh pr create` directly or chain it after `cd`/`;`
 - Unless stated otherwise, add logging and monitoring in such that manually verifying code after deployment is easy.  This may mean adding in `logger()->info()` lines to look for later in Datadog
 
 # Commits
