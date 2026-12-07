@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Inline scriptblock, not -File: execution policy blocks unsigned .ps1 on \\wsl.localhost
 input=$(cat)
+
+JQ=$(ls -d "$HOME"/.asdf/installs/jq/*/bin/jq 2>/dev/null | tail -1)
+[[ -x $JQ ]] || JQ=/usr/bin/jq
+jq() { "$JQ" "$@"; }
 transcript=$(jq -r '.transcript_path // empty' <<<"$input")
 tab=$([ -f "$transcript" ] && tac "$transcript" | grep -m1 -E '"type":"(custom|ai)-title"' | jq -r '.customTitle // .aiTitle // empty')
 export TOAST_MSG=$(jq -r '.message // "Finished"' <<<"$input")
