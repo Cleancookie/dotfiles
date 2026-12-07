@@ -1,6 +1,11 @@
 #!/bin/sh
 input=$(cat)
 
+# Bypass the asdf shim: it starts a bash per call
+JQ=$(ls -d "$HOME"/.asdf/installs/jq/*/bin/jq 2>/dev/null | tail -1)
+[ -x "$JQ" ] || JQ=/usr/bin/jq
+jq() { "$JQ" "$@"; }
+
 # ── Pastel truecolour helpers ─────────────────────────────────────────────────
 # Usage: rgb FG|BG r g b  →  escape sequence (no newline)
 rgb() {
@@ -28,18 +33,28 @@ project_name=$(basename "$project_dir")
 # Today's cost across all sessions
 today=$(date +%Y-%m-%d)
 
-_sum_cost() {
-  find "$1" -name "*.jsonl" -mtime -1 2>/dev/null \
-    | xargs -I{} sh -c 'jq -r --arg today "'"$today"'" "
-        select(.timestamp | startswith(\$today))
-        | .costUSD // (
-            (.message.usage.input_tokens // 0) * 3 / 1000000 +
-            (.message.usage.output_tokens // 0) * 15 / 1000000 +
-            (.message.usage.cache_creation_input_tokens // 0) * 3.75 / 1000000 +
-            (.message.usage.cache_read_input_tokens // 0) * 0.30 / 1000000
-          )
-      " "{}" 2>/dev/null' \
+COST_CACHE="${TMPDIR:-/tmp}/claude-statusline-cost-$today"
+COST_CACHE_TTL=60
+
+_scan_cost() {
+  find "$1" -name "*.jsonl" -mtime -1 -exec "$JQ" -rR --arg today "$today" '
+      fromjson? | select(.timestamp? // "" | startswith($today))
+      | .costUSD // (
+          (.message.usage.input_tokens // 0) * 3 / 1000000 +
+          (.message.usage.output_tokens // 0) * 15 / 1000000 +
+          (.message.usage.cache_creation_input_tokens // 0) * 3.75 / 1000000 +
+          (.message.usage.cache_read_input_tokens // 0) * 0.30 / 1000000
+        )
+    ' {} + 2>/dev/null \
     | awk '{s+=$1} END {printf "%.4f", s+0}'
+}
+
+_sum_cost() {
+  if [ -f "$COST_CACHE" ] && [ $(( $(date +%s) - $(stat -c %Y "$COST_CACHE") )) -lt "$COST_CACHE_TTL" ]; then
+    cat "$COST_CACHE"
+    return
+  fi
+  _scan_cost "$1" | tee "$COST_CACHE.$$" && mv -f "$COST_CACHE.$$" "$COST_CACHE"
 }
 
 # usd = real dollar estimate, water = cooling-water joke
@@ -88,6 +103,73 @@ fmt_left() {
   }'
 }
 
+# ── PRs created this session ──────────────────────────────────────────────────
+# Scans the session + its subagent transcripts for PR URLs returned by
+# `gh pr create` / MCP create_pull_request. State is fetched in the background.
+PR_CACHE_DIR="${XDG_RUNTIME_DIR:-/tmp}/claude-statusline"
+PR_TTL=120
+
+_session_pr_urls() {
+  transcript=$1
+  [ -f "$transcript" ] || return
+  grep -ah -e 'gh pr create' -e 'create_pull_request' -e '/pull/' \
+    "$transcript" "${transcript%.jsonl}"/subagents/*.jsonl 2>/dev/null \
+  | jq -rs '
+      [ .[] | .message.content? | arrays | .[] ] as $c
+      | [ $c[] | select(.type == "tool_use"
+            and ( ((.input.command? // "") | test("(^|[;&|(\n])\\s*gh pr create"))
+               or ((.name // "") | test("create_pull_request")) ))
+          | .id ] as $ids
+      | $c[] | select(.type == "tool_result" and (.tool_use_id as $t | $ids | index($t)))
+      | .content | tostring
+      | scan("https://github\\.com/[^/\\s\"\\\\]+/[^/\\s\"\\\\]+/pull/[0-9]+")
+    ' 2>/dev/null | sort -u
+}
+
+_refresh_pr_cache() {
+  mkdir "$1.lock" 2>/dev/null || return
+  (
+    tmp="$1.tmp.$$"
+    for url in $2; do
+      gh pr view "$url" --json state,isDraft,reviewDecision \
+        -q "[\"$url\", .state, .isDraft, (.reviewDecision // \"\")] | @tsv" 2>/dev/null
+    done > "$tmp"
+    mv "$tmp" "$1"
+    rmdir "$1.lock"
+  ) >/dev/null 2>&1 &
+}
+
+_pr_segment() {
+  session_id=$(printf '%s' "$input" | jq -r '.session_id // ""')
+  transcript=$(printf '%s' "$input" | jq -r '.transcript_path // ""')
+  [ -n "$session_id" ] || return
+  mkdir -p "$PR_CACHE_DIR"
+  cache="$PR_CACHE_DIR/$session_id.prs"
+  urls_cache="$PR_CACHE_DIR/$session_id.urls"
+
+  if [ ! -f "$urls_cache" ] || [ "$transcript" -nt "$urls_cache" ]; then
+    _session_pr_urls "$transcript" > "$urls_cache"
+  fi
+  [ -s "$urls_cache" ] || return
+
+  age=$(( $(date +%s) - $(stat -c %Y "$cache" 2>/dev/null || echo 0) ))
+  if [ "$age" -gt "$PR_TTL" ] || [ "$urls_cache" -nt "$cache" ]; then
+    _refresh_pr_cache "$cache" "$(cat "$urls_cache")"
+  fi
+  [ -s "$cache" ] || return
+
+  awk -F'\t' '$2 == "OPEN" {
+    n = split($1, p, "/"); label = p[n-2] "#" p[n]
+    mark = "⏳"
+    if ($3 == "true") mark = "✎"
+    else if ($4 == "APPROVED") mark = "✓"
+    else if ($4 == "CHANGES_REQUESTED") mark = "✗"
+    printf "%s\033]8;;%s\033\\%s\033]8;;\033\\ %s", (c++ ? "  " : ""), $1, label, mark
+  }' "$cache"
+}
+
+pr_str=$(_pr_segment)
+
 # ── Separator ─────────────────────────────────────────────────────────────────
 SEP="${RESET}${MUTED}${DIM} | ${RESET}"
 
@@ -112,4 +194,7 @@ if [ -n "$limit_5h" ] && [ -n "$limit_7d" ]; then
   printf "${SEP}${GOLD}📊 %s:%.0f%% %s:%.0f%%${RESET}" \
     "$(fmt_left "$reset_5h")" "$limit_5h" "$(fmt_left "$reset_7d")" "$limit_7d"
 fi
+
+# Segment 7: open PRs created this session  (rose)
+[ -n "$pr_str" ] && printf "${SEP}${ROSE}🔀 %s${RESET}" "$pr_str"
 printf "\n"
