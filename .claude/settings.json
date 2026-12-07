@@ -16,6 +16,8 @@
       "Bash(git log*)",
       "Bash(git diff --stat*)",
       "Bash(git commit -m *)",
+      "Bash(git push -u origin *)",
+      "Bash(git push origin *)",
       "Bash(gh pr:*)",
       "Bash(gh gist list)",
       "Bash(gh gist view *)",
@@ -49,7 +51,12 @@
       "Bash(ansible-galaxy list*)",
       "Bash(ansible-galaxy info*)",
       "Bash(ansible-doc*)",
-      "WebSearch"
+      "WebSearch",
+      "mcp__tableplus__list_connections",
+      "mcp__tableplus__list_open_connections",
+      "mcp__tableplus__open_connection",
+      "mcp__tableplus__disconnect",
+      "mcp__tableplus__execute_read_query"
     ],
     "deny": [
       "Bash(grep * ~/.ssh/*)",
@@ -69,6 +76,7 @@
       "Read(**/.env.backup*)"
     ],
     "ask": [
+      "mcp__tableplus__execute_query",
       "Bash(*push*--force*)",
       "Bash(*push*-f*)",
       "Bash(rm *)",
@@ -178,12 +186,12 @@
   "remote": {
     "defaultEnvironmentId": "env_01KovXwtqmrb4CuuDs2qCu8m"
   },
-  "tui": "fullscreen",
   "voice": {
     "enabled": true,
     "mode": "hold"
   },
   "preferredNotifChannel": "terminal_bell",
+  "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
   "autoMode": {
     "environment": [
@@ -213,5 +221,5 @@
       "routine under /home/alexlaw/projects/db-pro/ prefix"
     ]
   },
-  "agentPushNotifEnabled": true
+  "tui": "fullscreen"
 }
