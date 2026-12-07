@@ -6,10 +6,12 @@
   throws its own context away. Bytes → read only the line range you need.
 - Grep to search, Glob to list. Piping command output through head/tail is fine (make check 2>&1 | tail -40)
 - Change existing files with Edit, not Write. Write is for new files — it carries the whole file body and that body stays in context for the rest of the session
-- Follow good software principles: KISS, DRY, SOLID, YAGNI, AHA.  Make design suggestions to encourage these principles
+- Follow good software principles: KISS, DRY, SOLID, YAGNI, AHA.  Make design suggestions to encourage these principles.
+- Copy paste rule.  It's fine to copy paste BUT if its the third time or more we should really be trying to make it DRY (re-usable code)
 - I am a visual learner please help me visualise things over a wall of text
 - Short sentences. RFC 2119 keywords for obligations. Commit = imperative subject; body only for a fact the diff cannot show. Comments only where code needs clarification - never narration
 - NEVER leak emails over the User-Agent or any other network requests without explicit permission
+- Opening a PR MUST go through the `pr` skill (Skill tool). NEVER run `gh pr create` directly or chain it after `cd`/`;`
 - Unless stated otherwise, add logging and monitoring in such that manually verifying code after deployment is easy.  This may mean adding in `logger()->info()` lines to look for later in Datadog
 
 # Commits
