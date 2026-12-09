@@ -13,7 +13,7 @@
 - NEVER leak emails over the User-Agent or any other network requests without explicit permission
 - Opening a PR MUST go through the `pr` skill (Skill tool). NEVER run `gh pr create` directly or chain it after `cd`/`;`
 - Unless stated otherwise, add logging and monitoring in such that manually verifying code after deployment is easy.  This may mean adding in `logger()->info()` lines to look for later in Datadog
-- Chat replies MUST number every point and question, one-liners included. Numbering MUST continue across messages in a conversation, never restarting at 1 and never reusing a number. This rule does not apply to PRs, commits or docs.
+- Chat replies MUST number every question, one-linerse included. Numbering MUST continue across messages in a conversation, never restarting at 1 and never reusing a number. This rule does not apply to PRs, commits or docs.
 
 # Commits
 
